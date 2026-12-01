@@ -9,3 +9,7 @@ next-env.d.ts
 # Mac system files and logs
 .DS_Store
 npm-debug.log*
+
+# Secret settings like Supabase keys (never upload these)
+.env
+.env*.local

@@ -5,20 +5,16 @@
 
 import { useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
+import NavBar from "./NavBar";
+import SaveButton from "./SaveButton";
 import { ANIMALS } from "./animals";
+import { formatCents } from "../lib/money";
 
 // How long to wait after the user stops typing before the lizard comes up.
 const TYPING_PAUSE_MS = 600;
 
 // Tip choices shown as buttons.
 const TIP_OPTIONS = [0, 10, 15, 18, 20];
-
-// Turn a whole number of cents into a dollar string, e.g. 1234 -> "$12.34".
-function formatCents(cents) {
-  const dollars = Math.floor(cents / 100);
-  const leftover = String(cents % 100).padStart(2, "0");
-  return "$" + dollars.toLocaleString("en-US") + "." + leftover;
-}
 
 // Turn a number the user typed (like "45.50") into hundredths (4550).
 // We use it for dollars -> cents and for a custom tip percent
@@ -137,6 +133,15 @@ export default function Home() {
         extraCents: result.extraCents,
         extraText: formatCents(result.baseShare + 1),
         people,
+        // The exact numbers, in cents, for saving to the database.
+        split: {
+          billCents,
+          tipPercent: tipHundredths / 100,
+          tipCents: result.tipCents,
+          totalCents: result.totalCents,
+          people,
+          eachCents: result.baseShare,
+        },
       });
     }, TYPING_PAUSE_MS);
     // If the user types again before the pause is over, cancel and start over.
@@ -153,6 +158,7 @@ export default function Home() {
         <h1>Bill Splitter</h1>
         <ThemeToggle />
       </div>
+      <NavBar />
       <p className="subtitle">Enter the bill, pick a tip, and see what everyone owes.</p>
 
       <label htmlFor="bill">Bill total ($)</label>
@@ -270,6 +276,7 @@ export default function Home() {
                     {shown.extraCents === 1 ? "pays" : "pay"} {shown.extraText} instead.
                   </p>
                 )}
+                <SaveButton split={{ ...shown.split, animal: animal.id }} />
               </div>
             </div>
           )}
