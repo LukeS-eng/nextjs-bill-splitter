@@ -3,8 +3,12 @@
 // which we need because it reacts to what the user types.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
+import LizardReveal from "./LizardReveal";
+
+// How long to wait after the user stops typing before the lizard comes up.
+const TYPING_PAUSE_MS = 600;
 
 // Tip choices shown as buttons.
 const TIP_OPTIONS = [0, 10, 15, 18, 20];
@@ -93,6 +97,40 @@ export default function Home() {
     result = { tipCents, totalCents, baseShare, extraCents };
   }
 
+  // A short "fingerprint" of the current answer. It changes whenever any
+  // number changes, and is null when the inputs aren't valid.
+  const resultKey = result
+    ? [result.tipCents, result.totalCents, result.baseShare, result.extraCents, tipLabel, people].join("|")
+    : null;
+
+  // "shown" is the answer the lizard is currently showing. It only updates
+  // after the user pauses typing, so the lizard doesn't pop up on every keystroke.
+  const [shown, setShown] = useState(null);
+  useEffect(() => {
+    if (resultKey === null) {
+      setShown(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setShown({
+        key: resultKey,
+        tipLabel,
+        tipText: formatCents(result.tipCents),
+        totalText: formatCents(result.totalCents),
+        eachText: formatCents(result.baseShare),
+        extraCents: result.extraCents,
+        extraText: formatCents(result.baseShare + 1),
+        people,
+      });
+    }, TYPING_PAUSE_MS);
+    // If the user types again before the pause is over, cancel and start over.
+    return () => clearTimeout(timer);
+    // Only re-run when the answer changes (resultKey includes every value used above).
+  }, [resultKey]);
+
+  // True while the user is still changing numbers (the lizard ducks down).
+  const waiting = shown === null || shown.key !== resultKey;
+
   return (
     <main className="container">
       <div className="header">
@@ -166,24 +204,37 @@ export default function Home() {
           ))}
         </ul>
       ) : (
-        <section className="results">
-          <div className="row">
-            <span>Tip ({tipLabel})</span>
-            <span>{formatCents(result.tipCents)}</span>
-          </div>
-          <div className="row">
-            <span>Total with tip</span>
-            <span>{formatCents(result.totalCents)}</span>
-          </div>
-          <div className="row share">
-            <span>Each person pays</span>
-            <span>{formatCents(result.baseShare)}</span>
-          </div>
-          {result.extraCents > 0 && (
-            <p className="note">
-              The total doesn&apos;t split evenly, so {result.extraCents} of the {people} people{" "}
-              {result.extraCents === 1 ? "pays" : "pay"} {formatCents(result.baseShare + 1)} instead.
-            </p>
+        <section className={waiting ? "results waiting" : "results"}>
+          {shown === null ? (
+            <p className="note thinking">The lizard is getting ready…</p>
+          ) : (
+            // "key" makes React start a brand-new scene (and replay the
+            // animation) every time the answer changes.
+            <div key={shown.key}>
+              <LizardReveal eachText={shown.eachText} totalText={shown.totalText} tipLabel={shown.tipLabel} />
+
+              {/* The plain-text summary fades in after the fog is wiped away */}
+              <div className="details" aria-live="polite">
+                <div className="row">
+                  <span>Tip ({shown.tipLabel})</span>
+                  <span>{shown.tipText}</span>
+                </div>
+                <div className="row">
+                  <span>Total with tip</span>
+                  <span>{shown.totalText}</span>
+                </div>
+                <div className="row share">
+                  <span>Each person pays</span>
+                  <span>{shown.eachText}</span>
+                </div>
+                {shown.extraCents > 0 && (
+                  <p className="note">
+                    The total doesn&apos;t split evenly, so {shown.extraCents} of the {shown.people} people{" "}
+                    {shown.extraCents === 1 ? "pays" : "pay"} {shown.extraText} instead.
+                  </p>
+                )}
+              </div>
+            </div>
           )}
         </section>
       )}

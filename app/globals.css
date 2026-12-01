@@ -173,3 +173,122 @@ input {
   color: var(--muted);
   font-size: 0.9rem;
 }
+
+/* ===================== Animations ===================== */
+
+/* Inputs glow softly when you click into them */
+input {
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* Tip buttons squish when pressed and "pop" when chosen */
+.tip {
+  transition: transform 0.1s, background 0.2s;
+}
+
+.tip:active {
+  transform: scale(0.92);
+}
+
+.tip.selected {
+  animation: tip-pop 0.3s ease-out;
+}
+
+@keyframes tip-pop {
+  50% { transform: scale(1.12); }
+}
+
+/* ---------- The lizard scene ---------- */
+.lizard-stage {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px var(--shadow);
+}
+
+.lizard-stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The lizard starts hidden behind the rock, then rises with a little bounce */
+.lz-lizard {
+  animation: lz-rise 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes lz-rise {
+  0% { transform: translateY(345px); }
+  70% { transform: translateY(-10px); }
+  85% { transform: translateY(4px); }
+  100% { transform: translateY(0); }
+}
+
+/* While you're still typing, the lizard ducks back behind the rock */
+.results.waiting .lz-lizard {
+  animation: lz-duck 0.35s ease-in forwards;
+}
+
+@keyframes lz-duck {
+  to { transform: translateY(345px); }
+}
+
+/* Eyelids close for a quick blink every few seconds */
+.lz-eyelid {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(0);
+  animation: lz-blink 4.5s 1.5s infinite;
+}
+
+@keyframes lz-blink {
+  0%, 92%, 100% { transform: scaleY(0); }
+  96% { transform: scaleY(1); }
+}
+
+/* The tongue flicks twice after the fog is wiped away */
+.lz-tongue {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(0);
+  animation: lz-flick 0.45s 4.5s 2;
+}
+
+@keyframes lz-flick {
+  0%, 100% { transform: scaleY(0); }
+  50% { transform: scaleY(1); }
+}
+
+/* The text summary fades in once the sign is clear */
+.details {
+  animation: fade-up 0.5s 4.2s both;
+}
+
+.results.waiting .details {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.thinking {
+  text-align: center;
+}
+
+/* Respect the computer's "reduce motion" setting: skip the animations */
+@media (prefers-reduced-motion: reduce) {
+  .lz-lizard,
+  .details,
+  .tip.selected,
+  .results.waiting .lz-lizard {
+    animation: none;
+  }
+}
