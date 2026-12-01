@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
-import LizardReveal from "./LizardReveal";
+import { ANIMALS } from "./animals";
 
 // How long to wait after the user stops typing before the lizard comes up.
 const TYPING_PAUSE_MS = 600;
@@ -42,6 +42,22 @@ export default function Home() {
   const [tipChoice, setTipChoice] = useState(15);
   const [customTipText, setCustomTipText] = useState("");
   const [peopleText, setPeopleText] = useState("2");
+  const [animalId, setAnimalId] = useState("lizard");
+
+  // When the page loads, use the animal the user picked last time (if any).
+  useEffect(() => {
+    const saved = localStorage.getItem("animal");
+    if (ANIMALS.some((animal) => animal.id === saved)) {
+      setAnimalId(saved);
+    }
+  }, []);
+
+  function pickAnimal(id) {
+    setAnimalId(id);
+    localStorage.setItem("animal", id); // remember it for next time
+  }
+
+  const animal = ANIMALS.find((a) => a.id === animalId);
 
   // --- Check the inputs and build a list of helpful messages ---
   const errors = [];
@@ -196,6 +212,25 @@ export default function Home() {
         onChange={(e) => setPeopleText(e.target.value)}
       />
 
+      <span className="label">Pick an animal to reveal the total</span>
+      <div className="animal-buttons">
+        {ANIMALS.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            className={a.id === animalId ? "animal-button selected" : "animal-button"}
+            onClick={() => pickAnimal(a.id)}
+            aria-pressed={a.id === animalId}
+          >
+            <span className="animal-emoji" aria-hidden="true">
+              {a.emoji}
+            </span>
+            {a.name}
+          </button>
+        ))}
+      </div>
+      <p className="animal-power">{animal.power}</p>
+
       {/* Show messages if something is wrong, otherwise show the results */}
       {errors.length > 0 ? (
         <ul className="messages" role="alert">
@@ -206,12 +241,14 @@ export default function Home() {
       ) : (
         <section className={waiting ? "results waiting" : "results"}>
           {shown === null ? (
-            <p className="note thinking">The lizard is getting ready…</p>
+            <p className="note thinking">
+              The {animal.name.toLowerCase()} is getting ready…
+            </p>
           ) : (
             // "key" makes React start a brand-new scene (and replay the
-            // animation) every time the answer changes.
-            <div key={shown.key}>
-              <LizardReveal eachText={shown.eachText} totalText={shown.totalText} tipLabel={shown.tipLabel} />
+            // animation) every time the answer or the animal changes.
+            <div key={shown.key + animal.id}>
+              <animal.Scene eachText={shown.eachText} totalText={shown.totalText} tipLabel={shown.tipLabel} />
 
               {/* The plain-text summary fades in after the fog is wiped away */}
               <div className="details" aria-live="polite">

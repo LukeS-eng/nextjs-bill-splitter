@@ -1,4 +1,4 @@
-// LizardReveal.js draws an animated scene with SVG (shapes drawn with code):
+// Lizard.js draws an animated scene with SVG (shapes drawn with code):
 //   1. A lizard rises up from behind a rock holding a sign.
 //   2. The sign is covered in fog.
 //   3. The lizard's right hand wipes the fog away, revealing the amounts.
@@ -7,6 +7,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { SharedDefs, Sign } from "./shared";
 
 // --- Timing for the wipe (in milliseconds) ---
 const WIPE_DELAY = 1400; // wait for the lizard to finish rising
@@ -75,7 +76,7 @@ function Eye({ x, y }) {
   );
 }
 
-export default function LizardReveal({ eachText, totalText, tipLabel }) {
+export default function Lizard({ eachText, totalText, tipLabel }) {
   // "Refs" let the JavaScript below change these SVG parts directly.
   const wipeRef = useRef(null);
   const armRef = useRef(null);
@@ -153,16 +154,14 @@ export default function LizardReveal({ eachText, totalText, tipLabel }) {
     };
   }, []);
 
-  // Shrink the big amount's text if it's long, so it fits on the sign.
-  const amountSize = Math.min(46, 383 / eachText.length);
-
   return (
-    <div className="lizard-stage">
+    <div className="animal-stage">
       <svg
         viewBox="0 0 400 420"
         role="img"
         aria-label={`A lizard holding a sign: each person pays ${eachText}, total ${totalText}`}
       >
+        <SharedDefs />
         <defs>
           {/* Colors that fade from one shade to another, for a 3D look */}
           <radialGradient id="lz-skin" cx="40%" cy="35%" r="75%">
@@ -179,10 +178,6 @@ export default function LizardReveal({ eachText, totalText, tipLabel }) {
             <stop offset="0.6" stopColor="#e0a526" />
             <stop offset="1" stopColor="#7a4e0a" />
           </radialGradient>
-          <linearGradient id="lz-wood" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#a8743f" />
-            <stop offset="1" stopColor="#5e3b1c" />
-          </linearGradient>
           <linearGradient id="lz-bg" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#1b2e21" />
             <stop offset="1" stopColor="#4d6139" />
@@ -191,16 +186,6 @@ export default function LizardReveal({ eachText, totalText, tipLabel }) {
             <stop offset="0" stopColor="#9a8463" />
             <stop offset="1" stopColor="#4f3f2c" />
           </linearGradient>
-
-          {/* Bumpy, scaly skin: random noise lit from the top-left */}
-          <filter id="lz-bumps" x="0" y="0" width="100%" height="100%">
-            <feTurbulence type="turbulence" baseFrequency="0.14" numOctaves="2" seed="7" result="noise" />
-            <feDiffuseLighting in="noise" surfaceScale="2.2" lightingColor="#ffffff" result="light">
-              <feDistantLight azimuth="225" elevation="50" />
-            </feDiffuseLighting>
-            <feComposite in="light" in2="SourceAlpha" operator="in" result="litSkin" />
-            <feBlend in="SourceGraphic" in2="litSkin" mode="multiply" />
-          </filter>
 
           {/* Patchy fog: cloudy noise turned into see-through white */}
           <filter id="lz-fog" x="0" y="0" width="100%" height="100%">
@@ -212,16 +197,6 @@ export default function LizardReveal({ eachText, totalText, tipLabel }) {
               result="fog"
             />
             <feComposite in="fog" in2="SourceAlpha" operator="in" />
-          </filter>
-
-          <filter id="lz-soft">
-            <feGaussianBlur stdDeviation="4" />
-          </filter>
-          <filter id="lz-blur">
-            <feGaussianBlur stdDeviation="3" />
-          </filter>
-          <filter id="lz-shadow" x="-10%" y="-10%" width="120%" height="130%">
-            <feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#000" floodOpacity="0.45" />
           </filter>
 
           {/* Only show fog inside the sign's paper */}
@@ -243,14 +218,14 @@ export default function LizardReveal({ eachText, totalText, tipLabel }) {
               strokeLinejoin="round"
               strokeDasharray={`${DASH} ${DASH}`}
               strokeDashoffset={DASH}
-              filter="url(#lz-soft)"
+              filter="url(#an-soft)"
             />
           </mask>
         </defs>
 
         {/* ---------- Background: a blurry terrarium ---------- */}
         <rect width="400" height="420" fill="url(#lz-bg)" />
-        <g filter="url(#lz-blur)" opacity="0.7">
+        <g filter="url(#an-blur)" opacity="0.7">
           <ellipse cx="40" cy="90" rx="60" ry="18" fill="#2f5a2a" transform="rotate(-30 40 90)" />
           <ellipse cx="360" cy="60" rx="70" ry="20" fill="#3b6b30" transform="rotate(25 360 60)" />
           <ellipse cx="370" cy="200" rx="55" ry="16" fill="#2a4d25" transform="rotate(-15 370 200)" />
@@ -258,8 +233,8 @@ export default function LizardReveal({ eachText, totalText, tipLabel }) {
         </g>
 
         {/* ---------- The lizard (this whole group rises up) ---------- */}
-        <g className="lz-lizard">
-          <g filter="url(#lz-bumps)">
+        <g className="an-rise">
+          <g filter="url(#an-bumps)">
             {/* Body and neck */}
             <ellipse cx="200" cy="330" rx="105" ry="140" fill="url(#lz-skin)" />
             <ellipse cx="200" cy="350" rx="60" ry="110" fill="url(#lz-belly)" />
@@ -302,31 +277,8 @@ export default function LizardReveal({ eachText, totalText, tipLabel }) {
             fill="none"
           />
 
-          {/* ---------- The sign ---------- */}
-          <g filter="url(#lz-shadow)">
-            <rect x="62" y="196" width="276" height="158" rx="12" fill="url(#lz-wood)" />
-            {/* wood grain lines */}
-            <g stroke="#4a2e14" strokeWidth="1" opacity="0.35" fill="none">
-              <path d="M66 202 Q 200 196 334 204" />
-              <path d="M66 348 Q 200 354 334 346" />
-              <path d="M68 210 Q 66 275 68 340" />
-              <path d="M332 210 Q 334 275 332 340" />
-            </g>
-            <rect x="74" y="208" width="252" height="134" rx="6" fill="#f7f3e8" />
-          </g>
-
-          {/* What's written on the sign (hidden under the fog at first) */}
-          <g fontFamily="system-ui, -apple-system, sans-serif" textAnchor="middle">
-            <text x="200" y="240" fontSize="15" fontWeight="700" letterSpacing="2" fill="#4a4a4a">
-              EACH PERSON PAYS
-            </text>
-            <text x="200" y="292" fontSize={amountSize} fontWeight="800" fill="#1b4332">
-              {eachText}
-            </text>
-            <text x="200" y="326" fontSize="15" fill="#555">
-              Total {totalText} · Tip {tipLabel}
-            </text>
-          </g>
+          {/* ---------- The sign (hidden under the fog at first) ---------- */}
+          <Sign x={62} y={196} eachText={eachText} totalText={totalText} tipLabel={tipLabel} />
 
           {/* The fog, with the wiped-away parts cut out by the mask */}
           <g clipPath="url(#lz-panel)" mask="url(#lz-wipe)">
@@ -364,7 +316,7 @@ export default function LizardReveal({ eachText, totalText, tipLabel }) {
         <path
           d="M0 385 C 80 368, 150 394, 220 378 C 300 364, 350 392, 400 376 L400 420 L0 420 Z"
           fill="url(#lz-rock)"
-          filter="url(#lz-bumps)"
+          filter="url(#an-bumps)"
         />
       </svg>
     </div>
