@@ -4,6 +4,7 @@
 "use client";
 
 import { useState } from "react";
+import ThemeToggle from "./ThemeToggle";
 
 // Tip choices shown as buttons.
 const TIP_OPTIONS = [0, 10, 15, 18, 20];
@@ -72,7 +73,10 @@ export default function Home() {
 
   return (
     <main className="container">
-      <h1>Bill Splitter</h1>
+      <div className="header">
+        <h1>Bill Splitter</h1>
+        <ThemeToggle />
+      </div>
       <p className="subtitle">Enter the bill, pick a tip, and see what everyone owes.</p>
 
       <label htmlFor="bill">Bill total ($)</label>
@@ -132,8 +136,8 @@ export default function Home() {
           </div>
           {result.extraCents > 0 && (
             <p className="note">
-              The total doesn&apos;t split evenly, so {result.extraCents} of {people}{" "}
-              {result.extraCents === 1 ? "person pays" : "people pay"} {formatCents(result.baseShare + 1)} instead.
+              The total doesn&apos;t split evenly, so {result.extraCents} of the {people} people{" "}
+              {result.extraCents === 1 ? "pays" : "pay"} {formatCents(result.baseShare + 1)} instead.
             </p>
           )}
         </section>
