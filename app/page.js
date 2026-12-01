@@ -16,9 +16,11 @@ function formatCents(cents) {
   return "$" + dollars.toLocaleString("en-US") + "." + leftover;
 }
 
-// Turn what the user typed (like "45.50") into whole cents (4550).
-// Returns null if the text is not a valid dollar amount.
-function dollarsToCents(text) {
+// Turn a number the user typed (like "45.50") into hundredths (4550).
+// We use it for dollars -> cents and for a custom tip percent
+// ("12.5" -> 1250 hundredths of a percent), so all math uses whole numbers.
+// Returns null if the text isn't a number with at most 2 decimal places.
+function toHundredths(text) {
   const trimmed = text.trim();
   // Allow digits, with an optional dot and up to 2 decimal places.
   if (!/^\d+(\.\d{0,2})?$/.test(trimmed) && !/^\.\d{1,2}$/.test(trimmed)) {
@@ -32,13 +34,15 @@ function dollarsToCents(text) {
 export default function Home() {
   // Each piece of state holds one thing the user entered.
   const [billText, setBillText] = useState("");
-  const [tipPercent, setTipPercent] = useState(15);
+  // tipChoice is either a preset number (like 15) or the word "custom".
+  const [tipChoice, setTipChoice] = useState(15);
+  const [customTipText, setCustomTipText] = useState("");
   const [peopleText, setPeopleText] = useState("2");
 
   // --- Check the inputs and build a list of helpful messages ---
   const errors = [];
 
-  const billCents = dollarsToCents(billText);
+  const billCents = toHundredths(billText);
   if (billText.trim() === "") {
     errors.push("Enter the bill total to get started.");
   } else if (billCents === null) {
@@ -46,6 +50,23 @@ export default function Home() {
   } else if (billCents === 0) {
     errors.push("Bill total must be more than $0.00.");
   }
+
+  // Work out the tip in hundredths of a percent (15% -> 1500, 12.5% -> 1250).
+  let tipHundredths;
+  if (tipChoice === "custom") {
+    tipHundredths = toHundredths(customTipText);
+    if (customTipText.trim() === "") {
+      errors.push("Enter a custom tip percentage.");
+    } else if (tipHundredths === null) {
+      errors.push("Custom tip must be a number, like 12 or 12.5 (no more than 2 decimal places).");
+    } else if (tipHundredths > 10000) {
+      errors.push("Custom tip can be at most 100%.");
+    }
+  } else {
+    tipHundredths = tipChoice * 100;
+  }
+  // The tip as people read it, e.g. "12.5%".
+  const tipLabel = tipHundredths === null ? "" : tipHundredths / 100 + "%";
 
   const people = Number(peopleText);
   if (peopleText.trim() === "") {
@@ -59,8 +80,9 @@ export default function Home() {
   // --- Do the money math in whole cents (no rounding errors) ---
   let result = null;
   if (errors.length === 0) {
-    // Tip is rounded to the nearest cent.
-    const tipCents = Math.round((billCents * tipPercent) / 100);
+    // Tip = bill x percent. Dividing by 10000 undoes the two "x100"s
+    // (cents and hundredths of a percent). Rounded to the nearest cent.
+    const tipCents = Math.round((billCents * tipHundredths) / 10000);
     const totalCents = billCents + tipCents;
 
     // Split the total evenly. If it doesn't divide perfectly,
@@ -95,13 +117,36 @@ export default function Home() {
           <button
             key={percent}
             type="button"
-            className={percent === tipPercent ? "tip selected" : "tip"}
-            onClick={() => setTipPercent(percent)}
+            className={percent === tipChoice ? "tip selected" : "tip"}
+            onClick={() => setTipChoice(percent)}
           >
             {percent}%
           </button>
         ))}
+        <button
+          type="button"
+          className={tipChoice === "custom" ? "tip custom selected" : "tip custom"}
+          onClick={() => setTipChoice("custom")}
+        >
+          Custom
+        </button>
       </div>
+
+      {/* The custom tip box only shows up after clicking "Custom" */}
+      {tipChoice === "custom" && (
+        <div className="custom-tip">
+          <label htmlFor="custom-tip">Custom tip (%)</label>
+          <input
+            id="custom-tip"
+            type="text"
+            inputMode="decimal"
+            placeholder="e.g. 12.5"
+            value={customTipText}
+            onChange={(e) => setCustomTipText(e.target.value)}
+            autoFocus
+          />
+        </div>
+      )}
 
       <label htmlFor="people">Number of people</label>
       <input
@@ -123,7 +168,7 @@ export default function Home() {
       ) : (
         <section className="results">
           <div className="row">
-            <span>Tip ({tipPercent}%)</span>
+            <span>Tip ({tipLabel})</span>
             <span>{formatCents(result.tipCents)}</span>
           </div>
           <div className="row">

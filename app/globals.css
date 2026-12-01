@@ -133,6 +133,11 @@ input {
   cursor: pointer;
 }
 
+/* "Custom" is a longer word, so give its button extra width */
+.tip.custom {
+  flex: 1.7;
+}
+
 .tip.selected {
   background: var(--accent);
   border-color: var(--accent);
