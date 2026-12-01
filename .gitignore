@@ -1,0 +1,11 @@
+# Installed packages (re-create with `npm install`)
+node_modules/
+
+# Next.js build output (re-created by `npm run dev` / `npm run build`)
+.next/
+out/
+next-env.d.ts
+
+# Mac system files and logs
+.DS_Store
+npm-debug.log*
